@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#1a0f00" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Себестоимость" />
+<title>Калькулятор себестоимости тортов</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231a0f00'/><text y='.9em' x='5' font-size='80'>🎂</text></svg>" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; padding: 0; background: #1a0f00; overscroll-behavior-y: none; }
+  body { font-family: Georgia, 'Times New Roman', serif; }
+  #root { min-height: 100vh; min-height: 100dvh; }
+  input, select, button, textarea { font-family: inherit; }
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; background: rgba(200,144,26,.25); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: linear-gradient(135deg,#f5d78a,#c8901a); border: 2px solid #1a0f00; box-shadow: 0 1px 4px rgba(0,0,0,.5); cursor: pointer; }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 4px; background: rgba(200,144,26,.25); }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg,#f5d78a,#c8901a); border: 2px solid #1a0f00; cursor: pointer; }
+  ::placeholder { color: #6b4520; opacity: 1; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #4a2800; border-radius: 4px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js" crossorigin></script>
+</head>
+<body>
+<div id="root">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#c8a060;font-family:Georgia,serif;font-size:16px">Загрузка… 🎂</div>
+</div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useMemo, useEffect, useRef } = React;
+
+// ─── DEFAULT INGREDIENT DB ─────────────────────────────────────────────────────
+const INIT_DB = [
+  { id:1,  name:"Мука пшеничная в/с (Макфа)",         pkg:2000, pkgPrice:130,  kcal:340, b:10.0, f:1.0,  c:71.0 },
+  { id:2,  name:"Сахар-песок",                         pkg:1000, pkgPrice:65,   kcal:400, b:0.0,  f:0.0,  c:100.0},
+  { id:3,  name:"Ванильный сахар",                     pkg:15,   pkgPrice:35,   kcal:398, b:0.0,  f:0.0,  c:99.5 },
+  { id:4,  name:"Разрыхлитель теста",                  pkg:800,  pkgPrice:320,  kcal:79,  b:0.2,  f:0.0,  c:19.6 },
+  { id:5,  name:"Сода",                                pkg:500,  pkgPrice:45,   kcal:0,   b:0.0,  f:0.0,  c:0.0  },
+  { id:6,  name:"Какао",                               pkg:200,  pkgPrice:375,  kcal:332, b:26.2, f:12.0, c:29.8 },
+  { id:7,  name:"Творожный сыр Hochland Cremette 65%", pkg:1000, pkgPrice:800,  kcal:299, b:6.2,  f:29.0, c:3.2  },
+  { id:8,  name:"Сливки 33%",                          pkg:500,  pkgPrice:410,  kcal:318, b:2.1,  f:33.0, c:3.2  },
+  { id:9,  name:"Масло сливочное 82,5%",               pkg:180,  pkgPrice:200,  kcal:748, b:0.6,  f:82.5, c:0.8  },
+  { id:10, name:"Молоко",                              pkg:930,  pkgPrice:100,  kcal:53,  b:3.0,  f:2.5,  c:4.7  },
+  { id:11, name:"Кефир",                               pkg:930,  pkgPrice:100,  kcal:50,  b:3.0,  f:2.5,  c:4.0  },
+  { id:12, name:"Сметана",                             pkg:300,  pkgPrice:110,  kcal:204, b:2.5,  f:20.0, c:3.4  },
+  { id:13, name:"Яйца куриные С0",                     pkg:360,  pkgPrice:75,   kcal:157, b:12.7, f:11.5, c:0.7  },
+  { id:14, name:"Шоколад молочный",                    pkg:500,  pkgPrice:600,  kcal:530, b:5.5,  f:30.0, c:57.0 },
+  { id:15, name:"Шоколад белый",                       pkg:500,  pkgPrice:600,  kcal:530, b:5.5,  f:30.0, c:59.0 },
+  { id:16, name:"Малина замороженная",                 pkg:300,  pkgPrice:300,  kcal:40,  b:1.0,  f:0.5,  c:8.5  },
+  { id:17, name:"Черника замороженная",                pkg:300,  pkgPrice:350,  kcal:43,  b:1.1,  f:0.6,  c:8.2  },
+  { id:18, name:"Клубника замороженная",               pkg:1000, pkgPrice:650,  kcal:41,  b:0.8,  f:0.4,  c:7.5  },
+  { id:19, name:"Вишня замороженная",                  pkg:1000, pkgPrice:650,  kcal:47,  b:0.8,  f:0.2,  c:10.6 },
+  { id:20, name:"Лимоны",                              pkg:1000, pkgPrice:200,  kcal:34,  b:0.9,  f:0.1,  c:3.0  },
+  { id:21, name:"Масло растительное",                  pkg:1000, pkgPrice:150,  kcal:899, b:0.0,  f:99.9, c:0.0  },
+  { id:22, name:"Кокосовая стружка",                   pkg:500,  pkgPrice:360,  kcal:660, b:13.0, f:65.0, c:5.0  },
+  { id:23, name:"Арахис жареный",                      pkg:1000, pkgPrice:305,  kcal:590, b:27.0, f:48.0, c:10.0 },
+  { id:24, name:"Мёд",                                 pkg:1000, pkgPrice:270,  kcal:304, b:0.3,  f:0.0,  c:82.4 },
+  { id:25, name:"Желатин",                             pkg:400,  pkgPrice:590,  kcal:360, b:87.0, f:0.5,  c:1.0  },
+  { id:26, name:"Вода",                                pkg:1000, pkgPrice:0,    kcal:0,   b:0.0,  f:0.0,  c:0.0  },
+];
+
+// ─── DEFAULT EXTRAS (упаковка + декор) ──────────────────────────────────────────
+// cat: "pack" — упаковка/доп.расходы, "decor" — декор. Цена за 1 единицу.
+const INIT_EXTRAS = [
+  { id:1,  cat:"pack",  name:"Коробка для торта",      price:80,  unit:"шт" },
+  { id:2,  cat:"pack",  name:"Подложка усиленная",     price:35,  unit:"шт" },
+  { id:3,  cat:"pack",  name:"Подложка тонкая",        price:15,  unit:"шт" },
+  { id:4,  cat:"pack",  name:"Пакет крафт",            price:20,  unit:"шт" },
+  { id:5,  cat:"pack",  name:"Лента атласная",         price:25,  unit:"шт" },
+  { id:6,  cat:"pack",  name:"Свеча",                  price:10,  unit:"шт" },
+  { id:7,  cat:"pack",  name:"Грунтовка/салфетки",     price:15,  unit:"набор" },
+  { id:8,  cat:"decor", name:"Топпер на заказ",        price:150, unit:"шт" },
+  { id:9,  cat:"decor", name:"Шоколадный декор",       price:120, unit:"набор" },
+  { id:10, cat:"decor", name:"Живые цветы",            price:250, unit:"набор" },
+  { id:11, cat:"decor", name:"Свежие ягоды (декор)",   price:180, unit:"набор" },
+  { id:12, cat:"decor", name:"Кандурин / блёстки",     price:50,  unit:"порц" },
+  { id:13, cat:"decor", name:"Вафельная картинка",     price:130, unit:"шт" },
+  { id:14, cat:"decor", name:"Изомальт / леденцы",     price:100, unit:"набор" },
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const ppg = (ing) => ing && ing.pkg > 0 ? ing.pkgPrice / ing.pkg : 0;
+const n2 = (n, d=2) => (isNaN(n)||!isFinite(n) ? 0 : n).toFixed(d).replace(".",",");
+const rub = (n) => new Intl.NumberFormat("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2}).format(isNaN(n)||!isFinite(n)?0:n)+" ₽";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+// ─── STORAGE: localStorage (на устройстве), fallback в память ─────────────────
+const DB_KEY = "cake-db-v1";
+const EXTRAS_KEY = "cake-extras-v1";
+const RECIPES_KEY = "cake-recipes-v1";
+const _mem = {};
+let _useMem = false;
+function _rawGet(k){ if(_useMem) return k in _mem ? _mem[k] : null; try { return localStorage.getItem(k); } catch(e){ _useMem=true; return k in _mem ? _mem[k] : null; } }
+function _rawSet(k,v){ if(_useMem){ _mem[k]=v; return; } try { localStorage.setItem(k,v); } catch(e){ _useMem=true; _mem[k]=v; } }
+const store = {
+  get(k){ const r=_rawGet(k); if(r==null) return null; try { return JSON.parse(r); } catch(e){ return null; } },
+  set(k,v){ _rawSet(k, JSON.stringify(v)); },
+};
+const loadDb = () => { const d = store.get(DB_KEY); return Array.isArray(d) && d.length ? d : INIT_DB; };
+const loadExtras = () => { const e = store.get(EXTRAS_KEY); return Array.isArray(e) ? e : INIT_EXTRAS; };
+const loadRecipes = () => { const r = store.get(RECIPES_KEY); return Array.isArray(r) ? [...r].sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)) : []; };
+
+// ─── COLORS ──────────────────────────────────────────────────────────────────
+const C = {
+  bg: "#1a0f00", card: "rgba(255,255,255,0.04)", border: "#6b3a10",
+  gold: "#c8901a", goldLight: "#f5d78a", text: "#f5e6c8", muted: "#c8a060",
+  dim: "#a07040", faint: "#6b4520", accent: "rgba(200,144,26,0.15)",
+};
+const css = {
+  input: { background:"#2d1a05", border:`1px solid ${C.border}`, borderRadius:8,
+    padding:"11px 12px", color:C.text, fontSize:16, fontFamily:"inherit",
+    outline:"none", width:"100%", boxSizing:"border-box", WebkitAppearance:"none" },
+  card: { background:C.card, border:`1px solid ${C.border}`, borderRadius:12, padding:"16px" },
+  label: { display:"block", fontSize:11, color:C.muted, marginBottom:5,
+    letterSpacing:"0.8px", textTransform:"uppercase" },
+};
+
+const Btn = ({ children, variant="ghost", onClick, style={}, disabled=false }) => {
+  const base = { border:"none", borderRadius:8, padding:"10px 16px", fontSize:13, cursor:"pointer",
+    fontFamily:"inherit", fontWeight:600, transition:"opacity 0.15s", display:"inline-flex",
+    alignItems:"center", gap:5, whiteSpace:"nowrap", opacity: disabled ? 0.4 : 1, WebkitTapHighlightColor:"transparent" };
+  const v = {
+    gold:    { background:`linear-gradient(135deg,${C.gold},#e6a820)`, color:"#1a0f00" },
+    danger:  { background:"rgba(180,50,30,0.25)", border:"1px solid rgba(180,50,30,0.4)", color:"#f58a78" },
+    green:   { background:"rgba(50,160,80,0.2)",  border:"1px solid rgba(50,160,80,0.4)", color:"#78f5a0" },
+    ghost:   { background:"transparent", border:`1px solid ${C.border}`, color:C.muted },
+    active:  { background:`rgba(200,144,26,0.2)`, border:`1px solid ${C.gold}`, color:C.goldLight },
+  };
+  return <button onClick={onClick} disabled={disabled} style={{...base,...(v[variant]||v.ghost),...style}}>{children}</button>;
+};
+
+const StatCard = ({ label, value, sub, accent }) => (
+  <div style={{ background: accent ? C.accent : "rgba(0,0,0,0.25)",
+    border: `1px solid ${accent ? "rgba(200,144,26,0.4)" : "rgba(107,58,16,0.35)"}`,
+    borderRadius:10, padding:"12px 14px" }}>
+    <div style={{fontSize:10, color:C.dim, textTransform:"uppercase", letterSpacing:"0.7px", marginBottom:3}}>{label}</div>
+    <div style={{fontSize:18, fontWeight:"bold", color: accent ? C.goldLight : C.text, lineHeight:1.2}}>{value}</div>
+    {sub && <div style={{fontSize:11, color:C.dim, marginTop:2}}>{sub}</div>}
+  </div>
+);
+
+// ─── ExtraSection: блок выбора декора/упаковки в рецепте ────────────────────────
+function ExtraSection({ icon, title, cat, catLabel, items, rows, onAdd, onRemove, onQty }) {
+  const [sel, setSel] = useState(items.length ? items[0].id : "");
+  const [qty, setQty] = useState("");
+  const [editId, setEditId] = useState(null);
+
+  // если выбранная позиция исчезла из справочника — переключаемся на первую
+  useEffect(() => {
+    if (!items.find(i=>i.id===Number(sel)) && items.length) setSel(items[0].id);
+  }, [items]); // eslint-disable-line
+
+  const add = () => {
+    const q = qty.trim()==="" ? 1 : parseFloat(qty);
+    const item = items.find(i=>i.id===Number(sel));
+    if (!item || !q || q<=0) return;
+    onAdd(item); setQty("");
+  };
+  const subtotal = rows.reduce((s,r)=>s + r.price*r.qty, 0);
+
+  return (
+    <div style={{...css.card, marginBottom:12}}>
+      <div style={{fontSize:12,color:C.goldLight,fontWeight:"bold",marginBottom:10,textTransform:"uppercase",letterSpacing:1}}>
+        {icon} {title}
+      </div>
+
+      {items.length===0 ? (
+        <div style={{fontSize:12,color:C.dim,lineHeight:1.5}}>
+          Список пуст. Добавьте позиции во вкладке <b style={{color:C.muted}}>«База» → {catLabel}</b>.
+        </div>
+      ) : (
+        <>
+          <div style={{marginBottom:8}}>
+            <label style={css.label}>Позиция</label>
+            <select value={sel} onChange={e=>setSel(Number(e.target.value))} style={{...css.input,cursor:"pointer"}}>
+              {items.map(i=><option key={i.id} value={i.id}>{i.name} — {rub(i.price)}/{i.unit}</option>)}
+            </select>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
+            <div style={{flex:1}}>
+              <label style={css.label}>Кол-во</label>
+              <input type="number" inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}
+                onKeyDown={e=>e.key==="Enter"&&add()} placeholder="1" min="0" style={css.input}/>
+            </div>
+            <Btn variant="gold" onClick={add} style={{flexShrink:0,padding:"11px 20px"}}>Добавить</Btn>
+          </div>
+        </>
+      )}
+
+      {rows.length>0 && (
+        <div style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:4}}>
+          {rows.map(r=>(
+            <div key={r._id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 0",
+              borderBottom:`1px solid rgba(107,58,16,0.3)`}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:13,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.name}</div>
+                <div style={{fontSize:11,color:C.dim}}>{rub(r.price)} / {r.unit}</div>
+              </div>
+              {editId===r._id ? (
+                <input autoFocus type="number" inputMode="decimal" defaultValue={r.qty}
+                  onBlur={e=>{ const v=parseFloat(e.target.value); if(v>0) onQty(r._id,v); setEditId(null); }}
+                  onKeyDown={e=>{ if(e.key==="Enter"){ const v=parseFloat(e.target.value); if(v>0) onQty(r._id,v); setEditId(null);} }}
+                  style={{...css.input,width:70,textAlign:"right",padding:"7px 8px",fontSize:16}}/>
+              ) : (
+                <div onClick={()=>setEditId(r._id)} style={{background:"rgba(200,144,26,0.1)",
+                  border:`1px solid rgba(200,144,26,0.3)`,borderRadius:6,padding:"6px 8px",fontSize:13,
+                  cursor:"pointer",color:C.goldLight,minWidth:52,textAlign:"right",flexShrink:0}}>
+                  {n2(r.qty,0)} {r.unit}
+                </div>
+              )}
+              <div style={{fontSize:13,fontWeight:"bold",color:C.goldLight,minWidth:70,textAlign:"right",flexShrink:0}}>
+                {rub(r.price*r.qty)}
+              </div>
+              <button onClick={()=>onRemove(r._id)} style={{background:"none",border:"none",color:C.border,
+                cursor:"pointer",fontSize:22,padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>×</button>
+            </div>
+          ))}
+          <div style={{display:"flex",justifyContent:"space-between",paddingTop:8,fontSize:13,fontWeight:"bold",color:C.goldLight}}>
+            <span>Итого {title.toLowerCase()}</span><span>{rub(subtotal)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── MAIN ─────────────────────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab] = useState("recipe"); // recipe | db | saved
+
+  // ── Catalogs ──
+  const [db, setDb] = useState(loadDb);
+  const [extras, setExtras] = useState(loadExtras);
+
+  // ── DB tab UI ──
+  const [dbCat, setDbCat] = useState("ing"); // ing | pack | decor
+  const [dbSearch, setDbSearch] = useState("");
+  // ингредиенты
+  const [editDbId, setEditDbId] = useState(null);
+  const [editBuf, setEditBuf] = useState({});
+  const [showNewForm, setShowNewForm] = useState(false);
+  const [newIng, setNewIng] = useState({});
+  // экстры
+  const [editExId, setEditExId] = useState(null);
+  const [editExBuf, setEditExBuf] = useState({});
+  const [showNewEx, setShowNewEx] = useState(false);
+  const [newEx, setNewEx] = useState({});
+
+  // ── Current recipe ──
+  const [cakeName, setCakeName]     = useState("");
+  const [rows, setRows]             = useState([]);        // ингредиенты
+  const [extraRows, setExtraRows]   = useState([]);        // декор + упаковка
+  const [selId, setSelId]           = useState(1);
+  const [gramsInput, setGramsInput] = useState("");
+  const [markup, setMarkup]         = useState(100);
+  const [portions, setPortions]     = useState(8);
+  const [finalWeight, setFinalWeight] = useState("");
+  const [editRowId, setEditRowId]   = useState(null);
+  const [currentId, setCurrentId]   = useState(null);
+
+  // ── Saved ──
+  const [saved, setSaved] = useState(loadRecipes);
+  const [saveMsg, setSaveMsg] = useState("");
+  const fileRef = useRef(null);
+  const flash = (m) => { setSaveMsg(m); setTimeout(()=>setSaveMsg(""), 2200); };
+
+  // ─── PERSIST ──────────────────────────────────────────────────────────────
+  useEffect(() => { store.set(DB_KEY, db); }, [db]);
+  useEffect(() => { store.set(EXTRAS_KEY, extras); }, [extras]);
+  useEffect(() => { store.set(RECIPES_KEY, saved); }, [saved]);
+
+  // ─── INGREDIENT DB OPS ──────────────────────────────────────────────────────
+  const startEdit = (ing) => { setEditDbId(ing.id); setEditBuf({...ing}); };
+  const cancelEdit = () => { setEditDbId(null); setEditBuf({}); };
+  const saveEdit = () => {
+    const upd = {...editBuf, pkg:+editBuf.pkg||0, pkgPrice:+editBuf.pkgPrice||0,
+      kcal:+editBuf.kcal||0, b:+editBuf.b||0, f:+editBuf.f||0, c:+editBuf.c||0};
+    setDb(p => p.map(i => i.id===editDbId ? upd : i));
+    setRows(p => p.map(r => r.ingId===editDbId ? {...r, cost: ppg(upd)*r.grams} : r));
+    cancelEdit();
+  };
+  const deleteIng = (id) => { setDb(p => p.filter(i => i.id!==id)); setRows(p => p.filter(r => r.ingId!==id)); };
+  const addNewIng = () => {
+    if (!newIng.name || !newIng.name.trim()) return;
+    const nextId = db.reduce((m,i)=>Math.max(m, i.id||0), 0) + 1;
+    setDb(p => [...p, { id:nextId, name:newIng.name.trim(), pkg:+newIng.pkg||0, pkgPrice:+newIng.pkgPrice||0,
+      kcal:+newIng.kcal||0, b:+newIng.b||0, f:+newIng.f||0, c:+newIng.c||0 }]);
+    setNewIng({}); setShowNewForm(false);
+  };
+
+  // ─── EXTRAS CATALOG OPS ─────────────────────────────────────────────────────
+  const startExEdit = (ex) => { setEditExId(ex.id); setEditExBuf({...ex}); };
+  const cancelExEdit = () => { setEditExId(null); setEditExBuf({}); };
+  const saveExEdit = () => {
+    const upd = {...editExBuf, price:+editExBuf.price||0, unit:(editExBuf.unit||"шт").trim(), name:(editExBuf.name||"").trim()};
+    setExtras(p => p.map(e => e.id===editExId ? upd : e));
+    // обновляем цену/название в уже добавленных строках рецепта
+    setExtraRows(p => p.map(r => r.extraId===editExId ? {...r, name:upd.name, price:upd.price, unit:upd.unit} : r));
+    cancelExEdit();
+  };
+  const deleteEx = (id) => { setExtras(p => p.filter(e => e.id!==id)); setExtraRows(p => p.filter(r => r.extraId!==id)); };
+  const addNewEx = () => {
+    if (!newEx.name || !newEx.name.trim()) return;
+    const nextId = extras.reduce((m,e)=>Math.max(m, e.id||0), 0) + 1;
+    setExtras(p => [...p, { id:nextId, cat:dbCat, name:newEx.name.trim(), price:+newEx.price||0, unit:(newEx.unit||"шт").trim() }]);
+    setNewEx({}); setShowNewEx(false);
+  };
+
+  // ─── RECIPE: ингредиенты ────────────────────────────────────────────────────
+  const addToRecipe = () => {
+    const g = parseFloat(gramsInput); if (!g || g<=0) return;
+    const ing = db.find(i => i.id===Number(selId)); if (!ing) return;
+    setRows(p => [...p, { _id:uid(), ingId:ing.id, grams:g, cost:ppg(ing)*g }]);
+    setGramsInput("");
+  };
+  const removeRow = (id) => setRows(p => p.filter(r => r._id!==id));
+  const updateGrams = (id, val) => {
+    const g = parseFloat(val); if (isNaN(g)||g<=0) { setEditRowId(null); return; }
+    setRows(p => p.map(r => { if (r._id!==id) return r; const ing = db.find(i => i.id===r.ingId);
+      return {...r, grams:g, cost: ing ? ppg(ing)*g : 0}; }));
+    setEditRowId(null);
+  };
+
+  // ─── RECIPE: декор + упаковка ──────────────────────────────────────────────
+  const addExtraRow = (item, qty=1) =>
+    setExtraRows(p => [...p, { _id:uid(), extraId:item.id, cat:item.cat, name:item.name, unit:item.unit, price:item.price, qty }]);
+  const removeExtraRow = (id) => setExtraRows(p => p.filter(r => r._id!==id));
+  const updateExtraQty = (id, q) => setExtraRows(p => p.map(r => r._id===id ? {...r, qty:q} : r));
+
+  // ─── SAVE / LOAD ────────────────────────────────────────────────────────────
+  const saveRecipe = () => {
+    if (!cakeName.trim()) { flash("⚠️ Введите название!"); return; }
+    const id = currentId || uid();
+    const recipe = { id, name:cakeName.trim(), rows, extraRows, markup, portions, finalWeight, savedAt: Date.now() };
+    setSaved(p => [recipe, ...p.filter(r=>r.id!==id)]);
+    setCurrentId(id); flash("✓ Сохранено!");
+  };
+  const loadRecipe = (r) => {
+    setCakeName(r.name); setRows(r.rows || []); setExtraRows(r.extraRows || []);
+    setMarkup(r.markup != null ? r.markup : 100); setPortions(r.portions != null ? r.portions : 8);
+    setFinalWeight(r.finalWeight || ""); setCurrentId(r.id); setTab("recipe");
+  };
+  const deleteRecipe = (id) => {
+    if (!window.confirm("Удалить этот рецепт?")) return;
+    setSaved(p => p.filter(r=>r.id!==id)); if (currentId===id) setCurrentId(null);
+  };
+  const newRecipe = () => {
+    setCakeName(""); setRows([]); setExtraRows([]); setMarkup(100); setPortions(8);
+    setFinalWeight(""); setCurrentId(null); setTab("recipe");
+  };
+
+  // ─── BACKUP ─────────────────────────────────────────────────────────────────
+  const doExport = () => {
+    const data = { app:"cake-cost-calc", v:2, exportedAt:new Date().toISOString(), db, extras, recipes:saved };
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob); const a = document.createElement("a");
+    a.href = url; a.download = `cake-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    flash("✓ Бэкап скачан");
+  };
+  const doImport = (e) => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!window.confirm("Импорт заменит текущие базы и рецепты. Продолжить?")) { e.target.value=""; return; }
+        if (Array.isArray(data.db)) setDb(data.db);
+        if (Array.isArray(data.extras)) setExtras(data.extras);
+        if (Array.isArray(data.recipes)) setSaved([...data.recipes].sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)));
+        flash("✓ Данные восстановлены");
+      } catch(err) { flash("⚠️ Файл не читается"); }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  };
+
+  // ─── TOTALS ───────────────────────────────────────────────────────────────
+  const totals = useMemo(() => rows.reduce((acc, r) => {
+    const ing = db.find(i => i.id===r.ingId); if (!ing) return acc;
+    return { weight: acc.weight+r.grams, cost: acc.cost+r.cost,
+      kcal: acc.kcal+(ing.kcal*r.grams)/100, b: acc.b+(ing.b*r.grams)/100,
+      f: acc.f+(ing.f*r.grams)/100, c: acc.c+(ing.c*r.grams)/100 };
+  }, {weight:0,cost:0,kcal:0,b:0,f:0,c:0}), [rows, db]);
+
+  const decorRows = useMemo(()=>extraRows.filter(r=>r.cat==="decor"), [extraRows]);
+  const packRows  = useMemo(()=>extraRows.filter(r=>r.cat==="pack"),  [extraRows]);
+  const decorCost = useMemo(()=>decorRows.reduce((s,r)=>s+r.price*r.qty,0), [decorRows]);
+  const packCost  = useMemo(()=>packRows.reduce((s,r)=>s+r.price*r.qty,0),  [packRows]);
+
+  const ingCost   = totals.cost;
+  const totalCost = ingCost + decorCost + packCost;
+
+  const fw = parseFloat(finalWeight) > 0 ? parseFloat(finalWeight) : totals.weight;
+  const hasFW = parseFloat(finalWeight) > 0;
+  const loss = hasFW && totals.weight>0 ? (totals.weight - fw)/totals.weight*100 : 0;
+  const kcal100 = fw>0 ? (totals.kcal/fw)*100 : 0;
+  const finalPrice = totalCost * (1+markup/100);
+  const priceKg    = fw>0 ? (finalPrice/fw)*1000 : 0;
+  const costKg     = fw>0 ? (totalCost/fw)*1000 : 0;
+  const pricePortion = portions>0 ? finalPrice/portions : 0;
+
+  const packCatalog  = extras.filter(e=>e.cat==="pack");
+  const decorCatalog = extras.filter(e=>e.cat==="decor");
+  const hasResults = rows.length>0 || extraRows.length>0;
+
+  // справочник экстр для текущей вкладки базы
+  const exList = extras.filter(e=>e.cat===dbCat && e.name.toLowerCase().includes(dbSearch.toLowerCase()));
+  const filteredDb = db.filter(i => i.name.toLowerCase().includes(dbSearch.toLowerCase()));
+
+  // ─────────────────────── RENDER ──────────────────────────────────────────
+  return (
+    <div style={{ minHeight:"100vh", background:C.bg, fontFamily:"Georgia,'Times New Roman',serif",
+      color:C.text, paddingBottom:"calc(82px + env(safe-area-inset-bottom))", maxWidth:640, margin:"0 auto" }}>
+
+      {/* HEADER */}
+      <div style={{ background:"linear-gradient(90deg,#3d1f00,#6b3a10,#3d1f00)", borderBottom:`2px solid ${C.gold}`,
+        padding:"calc(14px + env(safe-area-inset-top)) 16px 14px", position:"sticky", top:0, zIndex:50 }}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <span style={{fontSize:26}}>🎂</span>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:16,fontWeight:"bold",color:C.goldLight,letterSpacing:1}}>Калькулятор себестоимости</div>
+            {cakeName && <div style={{fontSize:12,color:C.muted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cakeName}</div>}
+          </div>
+          <div style={{display:"flex",gap:6,alignItems:"center"}}>
+            {saveMsg && <span style={{fontSize:12,color:"#78f5a0",fontWeight:"bold"}}>{saveMsg}</span>}
+            <Btn variant="ghost" onClick={newRecipe} style={{padding:"6px 10px",fontSize:12}}>+ Новый</Btn>
+            <Btn variant="gold" onClick={saveRecipe} style={{padding:"6px 12px",fontSize:12}}>💾</Btn>
+          </div>
+        </div>
+      </div>
+
+      <div style={{padding:"0 0 8px"}}>
+
+        {/* ══════════ RECIPE TAB ══════════ */}
+        {tab==="recipe" && (
+          <div style={{padding:"14px 14px 0"}}>
+
+            <div style={{marginBottom:12}}>
+              <label style={css.label}>Название торта</label>
+              <input value={cakeName} onChange={e=>setCakeName(e.target.value)}
+                placeholder="Например: Торт Красный бархат" style={css.input} />
+            </div>
+
+            {/* Добавить ингредиент */}
+            <div style={{...css.card, marginBottom:12}}>
+              <div style={{fontSize:12,color:C.goldLight,fontWeight:"bold",marginBottom:10,textTransform:"uppercase",letterSpacing:1}}>
+                + Добавить ингредиент
+              </div>
+              <div style={{marginBottom:8}}>
+                <label style={css.label}>Ингредиент</label>
+                <select value={selId} onChange={e=>setSelId(Number(e.target.value))} style={{...css.input, cursor:"pointer"}}>
+                  {db.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+              </div>
+              <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
+                <div style={{flex:1}}>
+                  <label style={css.label}>Граммы</label>
+                  <input type="number" inputMode="decimal" value={gramsInput} onChange={e=>setGramsInput(e.target.value)}
+                    onKeyDown={e=>e.key==="Enter"&&addToRecipe()} placeholder="0" min="0" style={css.input} />
+                </div>
+                <Btn variant="gold" onClick={addToRecipe} style={{flexShrink:0,padding:"11px 20px"}}>Добавить</Btn>
+              </div>
+            </div>
+
+            {/* Состав */}
+            {rows.length > 0 ? (
+              <div style={{...css.card, marginBottom:12, padding:0, overflow:"hidden"}}>
+                <div style={{padding:"10px 14px",borderBottom:`1px solid ${C.border}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <span style={{fontSize:12,color:C.goldLight,fontWeight:"bold",textTransform:"uppercase",letterSpacing:1}}>
+                    Состав ({rows.length} позиций)
+                  </span>
+                  <button onClick={()=>{ if(window.confirm("Очистить весь состав?")) setRows([]); }}
+                    style={{background:"none",border:"none",color:C.faint,cursor:"pointer",fontSize:12,fontFamily:"inherit"}}>Очистить</button>
+                </div>
+                {rows.map((row,idx)=>{
+                  const ing = db.find(i=>i.id===row.ingId); if (!ing) return null;
+                  return (
+                    <div key={row._id} style={{padding:"10px 14px",borderBottom:`1px solid rgba(107,58,16,0.3)`,display:"flex",alignItems:"center",gap:8}}>
+                      <div style={{width:20,fontSize:11,color:C.faint,flexShrink:0,textAlign:"right"}}>{idx+1}</div>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{fontSize:13,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ing.name}</div>
+                        <div style={{fontSize:11,color:C.dim}}>{n2(ppg(ing),4)} ₽/г · {n2((ing.kcal*row.grams)/100,0)} ккал</div>
+                      </div>
+                      {editRowId===row._id ? (
+                        <input autoFocus type="number" inputMode="decimal" defaultValue={row.grams}
+                          onBlur={e=>updateGrams(row._id,e.target.value)}
+                          onKeyDown={e=>e.key==="Enter"&&updateGrams(row._id,e.target.value)}
+                          style={{...css.input,width:80,textAlign:"right",padding:"7px 8px",fontSize:16}}/>
+                      ) : (
+                        <div onClick={()=>setEditRowId(row._id)} style={{background:"rgba(200,144,26,0.1)",
+                          border:`1px solid rgba(200,144,26,0.3)`,borderRadius:6,padding:"6px 8px",fontSize:13,cursor:"pointer",
+                          color:C.goldLight,minWidth:54,textAlign:"right",flexShrink:0}}>{n2(row.grams,0)} г</div>
+                      )}
+                      <div style={{fontSize:13,fontWeight:"bold",color:C.goldLight,minWidth:70,textAlign:"right",flexShrink:0}}>{rub(row.cost)}</div>
+                      <button onClick={()=>removeRow(row._id)} style={{background:"none",border:"none",color:C.border,cursor:"pointer",fontSize:22,padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>×</button>
+                    </div>
+                  );
+                })}
+                <div style={{padding:"10px 14px",borderTop:`1px solid ${C.gold}`,background:"rgba(200,144,26,0.08)",display:"flex",justifyContent:"space-between"}}>
+                  <span style={{fontSize:13,fontWeight:"bold",color:C.goldLight}}>Итого продукты · {n2(totals.weight,0)} г</span>
+                  <span style={{fontSize:15,fontWeight:"bold",color:C.goldLight}}>{rub(totals.cost)}</span>
+                </div>
+              </div>
+            ) : (
+              <div style={{border:`2px dashed #4a2800`,borderRadius:12,padding:32,textAlign:"center",color:C.faint,marginBottom:12}}>
+                🍰 Добавьте ингредиенты
+              </div>
+            )}
+
+            {/* Итоговый вес */}
+            <div style={{...css.card, marginBottom:12}}>
+              <div style={{fontSize:12,color:C.goldLight,fontWeight:"bold",marginBottom:10,textTransform:"uppercase",letterSpacing:1}}>✂️ Итоговый вес торта</div>
+              <label style={css.label}>После обрезки бисквита (г)</label>
+              <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                <input type="number" inputMode="decimal" value={finalWeight} onChange={e=>setFinalWeight(e.target.value)}
+                  placeholder={totals.weight>0 ? `авто: ${n2(totals.weight,0)} г` : "граммы"} style={{...css.input, flex:1}} />
+                {hasFW && (<button onClick={()=>setFinalWeight("")} style={{...css.input,width:"auto",padding:"11px 12px",cursor:"pointer",color:C.muted,fontSize:13,flexShrink:0}}>Сброс</button>)}
+              </div>
+              {hasFW && totals.weight>0 && (
+                <div style={{marginTop:8,fontSize:12,color: loss>0?"#f5a878":"#78f5a0"}}>
+                  {loss>0 ? `↓ Потери: ${n2(loss,1)}% (${n2(totals.weight-fw,0)} г)` : "= совпадает с расчётным"}
+                </div>
+              )}
+            </div>
+
+            {/* ДЕКОР */}
+            <ExtraSection icon="🎀" title="Декор" cat="decor" catLabel="Декор" items={decorCatalog}
+              rows={decorRows} onAdd={(it)=>addExtraRow(it,1)} onRemove={removeExtraRow} onQty={updateExtraQty} />
+
+            {/* УПАКОВКА / ДОП. РАСХОДЫ */}
+            <ExtraSection icon="📦" title="Упаковка и доп. расходы" cat="pack" catLabel="Упаковка" items={packCatalog}
+              rows={packRows} onAdd={(it)=>addExtraRow(it,1)} onRemove={removeExtraRow} onQty={updateExtraQty} />
+
+            {/* Ценообразование */}
+            <div style={{...css.card, marginBottom:12}}>
+              <div style={{fontSize:12,color:C.goldLight,fontWeight:"bold",marginBottom:12,textTransform:"uppercase",letterSpacing:1}}>⚙️ Ценообразование</div>
+              <div style={{marginBottom:16}}>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                  <label style={{...css.label,margin:0}}>Наценка</label>
+                  <span style={{fontSize:16,fontWeight:"bold",color:C.goldLight}}>{markup}%</span>
+                </div>
+                <input type="range" min="0" max="500" step="5" value={markup} onChange={e=>setMarkup(Number(e.target.value))} style={{width:"100%",accentColor:C.gold,cursor:"pointer"}} />
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:C.faint,marginTop:2}}>
+                  <span>0</span><span>100%</span><span>200%</span><span>300%</span><span>500%</span>
+                </div>
+              </div>
+              <div>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                  <label style={{...css.label,margin:0}}>Порций</label>
+                  <span style={{fontSize:16,fontWeight:"bold",color:C.goldLight}}>{portions}</span>
+                </div>
+                <input type="range" min="1" max="32" step="1" value={portions} onChange={e=>setPortions(Number(e.target.value))} style={{width:"100%",accentColor:C.gold,cursor:"pointer"}} />
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:C.faint,marginTop:2}}>
+                  <span>1</span><span>8</span><span>16</span><span>24</span><span>32</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Results */}
+            {hasResults && (
+              <>
+                {/* Разбивка себестоимости */}
+                <div style={{...css.card, marginBottom:12, padding:0, overflow:"hidden"}}>
+                  <div style={{padding:"10px 14px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.goldLight,fontWeight:"bold",textTransform:"uppercase",letterSpacing:1}}>
+                    💰 Структура себестоимости
+                  </div>
+                  {[
+                    {l:"🧁 Ингредиенты", v:ingCost},
+                    {l:"🎀 Декор",       v:decorCost},
+                    {l:"📦 Упаковка",    v:packCost},
+                  ].map((b,i)=>(
+                    <div key={i} style={{display:"flex",justifyContent:"space-between",padding:"9px 14px",
+                      borderBottom:`1px solid rgba(107,58,16,0.3)`,fontSize:13,
+                      color: b.v>0 ? C.text : C.faint}}>
+                      <span>{b.l}</span><span style={{fontWeight:"bold"}}>{rub(b.v)}</span>
+                    </div>
+                  ))}
+                  <div style={{display:"flex",justifyContent:"space-between",padding:"11px 14px",
+                    background:"rgba(200,144,26,0.08)",fontSize:14,fontWeight:"bold",color:C.goldLight}}>
+                    <span>Себестоимость итого</span><span>{rub(totalCost)}</span>
+                  </div>
+                </div>
+
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+                  <StatCard label="Себестоимость" value={rub(totalCost)} sub={(decorCost+packCost)>0?`+ декор/упак ${rub(decorCost+packCost)}`:null} />
+                  <StatCard label={`Цена продажи ×${(1+markup/100).toFixed(1)}`} value={rub(finalPrice)} accent />
+                  <StatCard label="Себест. за кг" value={rub(costKg)} />
+                  <StatCard label="Цена за кг" value={rub(priceKg)} accent />
+                  <StatCard label="Маржа (прибыль)" value={rub(finalPrice-totalCost)} sub={`${n2(markup,0)}% наценка`} accent />
+                  <StatCard label="Цена / порция" value={rub(pricePortion)} sub={`${portions} порций`} />
+                  <StatCard label={hasFW?"Итоговый вес":"Вес (расч.)"} value={`${n2(fw,0)} г`} sub={hasFW&&loss>0?`−${n2(loss,1)}% потери`:null} />
+                  <StatCard label="ккал / 100г" value={n2(kcal100,0)} sub={hasFW?"по итоговому весу":null} />
+                </div>
+
+                {rows.length>0 && (
+                  <div style={{...css.card, marginBottom:12}}>
+                    <div style={{fontSize:11,color:C.goldLight,fontWeight:"bold",marginBottom:10,textTransform:"uppercase",letterSpacing:1}}>
+                      🥗 КБЖУ на 100г {hasFW&&<span style={{color:"#f5a878"}}>(итог. {n2(fw,0)}г)</span>}
+                    </div>
+                    {[
+                      {l:"Калории", v:`${n2(kcal100,0)} ккал`, col:"#f5d78a", pct:Math.min(kcal100/6,100)},
+                      {l:"Белки",   v:`${n2(fw>0?(totals.b/fw)*100:0,1)} г`,   col:"#7eb8f5", pct:Math.min(fw>0?(totals.b/fw)*100*3:0,100)},
+                      {l:"Жиры",   v:`${n2(fw>0?(totals.f/fw)*100:0,1)} г`,   col:"#f5a878", pct:Math.min(fw>0?(totals.f/fw)*100*3:0,100)},
+                      {l:"Углеводы",v:`${n2(fw>0?(totals.c/fw)*100:0,1)} г`,  col:"#9ef5a8", pct:Math.min(fw>0?(totals.c/fw)*100*1.2:0,100)},
+                    ].map((nn,i)=>(
+                      <div key={i} style={{marginBottom:i<3?10:0}}>
+                        <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                          <span style={{fontSize:12,color:C.dim}}>{nn.l}</span>
+                          <span style={{fontSize:13,fontWeight:"bold",color:nn.col}}>{nn.v}</span>
+                        </div>
+                        <div style={{height:4,background:"rgba(255,255,255,0.07)",borderRadius:2,overflow:"hidden"}}>
+                          <div style={{height:"100%",width:`${nn.pct}%`,background:nn.col,borderRadius:2,transition:"width 0.3s"}}/>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ══════════ DB TAB ══════════ */}
+        {tab==="db" && (
+          <div style={{padding:"14px 14px 0"}}>
+
+            {/* Переключатель справочников */}
+            <div style={{display:"flex",gap:6,marginBottom:12,background:"rgba(0,0,0,0.25)",border:`1px solid ${C.border}`,borderRadius:10,padding:4}}>
+              {[["ing","🧁 Ингредиенты"],["pack","📦 Упаковка"],["decor","🎀 Декор"]].map(([k,l])=>(
+                <button key={k} onClick={()=>{setDbCat(k);setDbSearch("");setShowNewForm(false);setShowNewEx(false);cancelEdit();cancelExEdit();}}
+                  style={{flex:1,border:"none",borderRadius:7,padding:"8px 4px",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:600,
+                    background: dbCat===k ? "rgba(200,144,26,0.2)" : "transparent",
+                    color: dbCat===k ? C.goldLight : C.faint, WebkitTapHighlightColor:"transparent"}}>{l}</button>
+              ))}
+            </div>
+
+            {/* ── ИНГРЕДИЕНТЫ ── */}
+            {dbCat==="ing" && (<>
+              <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"center"}}>
+                <input value={dbSearch} onChange={e=>setDbSearch(e.target.value)} placeholder="🔍 Поиск ингредиента..." style={{...css.input,flex:1}} />
+                <Btn variant="green" onClick={()=>{setShowNewForm(v=>!v);setNewIng({})}} style={{flexShrink:0}}>{showNewForm?"✕ Отмена":"+ Новый"}</Btn>
+              </div>
+
+              {showNewForm && (
+                <div style={{...css.card, marginBottom:12, border:`1px solid rgba(50,160,80,0.4)`}}>
+                  <div style={{fontSize:12,color:"#78f5a0",fontWeight:"bold",marginBottom:10}}>Новый ингредиент</div>
+                  <div style={{marginBottom:8}}>
+                    <label style={css.label}>Название</label>
+                    <input value={newIng.name||""} onChange={e=>setNewIng(p=>({...p,name:e.target.value}))} style={css.input} />
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
+                    {[["pkg","Фасовка, г"],["pkgPrice","Цена, ₽"]].map(([k,l])=>(
+                      <div key={k}><label style={css.label}>{l}</label>
+                        <input type="number" inputMode="decimal" value={newIng[k]||""} onChange={e=>setNewIng(p=>({...p,[k]:e.target.value}))} style={css.input}/></div>
+                    ))}
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:8,marginBottom:12}}>
+                    {[["kcal","Ккал"],["b","Белки"],["f","Жиры"],["c","Угл."]].map(([k,l])=>(
+                      <div key={k}><label style={css.label}>{l}/100г</label>
+                        <input type="number" inputMode="decimal" value={newIng[k]||""} onChange={e=>setNewIng(p=>({...p,[k]:e.target.value}))} style={css.input}/></div>
+                    ))}
+                  </div>
+                  <Btn variant="green" onClick={addNewIng} style={{width:"100%",justifyContent:"center"}}>✓ Добавить в базу</Btn>
+                </div>
+              )}
+
+              {filteredDb.map(ing=>{
+                const isE = editDbId===ing.id;
+                return (
+                  <div key={ing.id} style={{...css.card, marginBottom:8, border:`1px solid ${isE?C.gold:C.border}`}}>
+                    {isE ? (<>
+                      <div style={{marginBottom:8}}><label style={css.label}>Название</label>
+                        <input value={editBuf.name||""} onChange={e=>setEditBuf(p=>({...p,name:e.target.value}))} style={css.input}/></div>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
+                        {[["pkg","Фасовка, г"],["pkgPrice","Цена за фасовку, ₽"]].map(([k,l])=>(
+                          <div key={k}><label style={css.label}>{l}</label>
+                            <input type="number" inputMode="decimal" value={editBuf[k]||""} onChange={e=>setEditBuf(p=>({...p,[k]:e.target.value}))} style={css.input}/></div>
+                        ))}
+                      </div>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:8,marginBottom:10}}>
+                        {[["kcal","Ккал"],["b","Б"],["f","Ж"],["c","У"]].map(([k,l])=>(
+                          <div key={k}><label style={css.label}>{l}/100г</label>
+                            <input type="number" inputMode="decimal" value={editBuf[k]||""} onChange={e=>setEditBuf(p=>({...p,[k]:e.target.value}))} style={css.input}/></div>
+                        ))}
+                      </div>
+                      <div style={{fontSize:11,color:C.dim,marginBottom:10}}>Цена/г → {n2(ppg({pkg:+editBuf.pkg||0,pkgPrice:+editBuf.pkgPrice||0}),4)} ₽</div>
+                      <div style={{display:"flex",gap:8}}>
+                        <Btn variant="green" onClick={saveEdit} style={{flex:1,justifyContent:"center"}}>✓ Сохранить</Btn>
+                        <Btn variant="ghost" onClick={cancelEdit}>Отмена</Btn>
+                      </div>
+                    </>) : (
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{fontSize:13,color:C.text,marginBottom:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ing.name}</div>
+                          <div style={{fontSize:11,color:C.dim}}>
+                            {ing.pkgPrice}₽ / {ing.pkg}г · <span style={{color:C.muted}}>{n2(ppg(ing),4)} ₽/г</span>{" · "}{ing.kcal} ккал · Б{ing.b} Ж{ing.f} У{ing.c}
+                          </div>
+                        </div>
+                        <button onClick={()=>startEdit(ing)} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"4px",color:C.muted,WebkitTapHighlightColor:"transparent"}}>✏️</button>
+                        <button onClick={()=>{ if(window.confirm("Удалить «"+ing.name+"» из базы?")) deleteIng(ing.id); }} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"4px",color:"#f58a78",WebkitTapHighlightColor:"transparent"}}>🗑</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <p style={{fontSize:11,color:C.faint,textAlign:"center",padding:"8px 0 20px"}}>{db.length} ингредиентов · сохраняется автоматически</p>
+            </>)}
+
+            {/* ── УПАКОВКА / ДЕКОР (общий редактор) ── */}
+            {dbCat!=="ing" && (<>
+              <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"center"}}>
+                <input value={dbSearch} onChange={e=>setDbSearch(e.target.value)} placeholder="🔍 Поиск..." style={{...css.input,flex:1}} />
+                <Btn variant="green" onClick={()=>{setShowNewEx(v=>!v);setNewEx({})}} style={{flexShrink:0}}>{showNewEx?"✕ Отмена":"+ Новый"}</Btn>
+              </div>
+
+              {showNewEx && (
+                <div style={{...css.card, marginBottom:12, border:`1px solid rgba(50,160,80,0.4)`}}>
+                  <div style={{fontSize:12,color:"#78f5a0",fontWeight:"bold",marginBottom:10}}>
+                    Новая позиция · {dbCat==="pack"?"упаковка":"декор"}
+                  </div>
+                  <div style={{marginBottom:8}}><label style={css.label}>Название</label>
+                    <input value={newEx.name||""} onChange={e=>setNewEx(p=>({...p,name:e.target.value}))} placeholder={dbCat==="pack"?"Напр.: Коробка 25×25":"Напр.: Шоколадные перья"} style={css.input}/></div>
+                  <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:8,marginBottom:12}}>
+                    <div><label style={css.label}>Цена за единицу, ₽</label>
+                      <input type="number" inputMode="decimal" value={newEx.price||""} onChange={e=>setNewEx(p=>({...p,price:e.target.value}))} style={css.input}/></div>
+                    <div><label style={css.label}>Ед.</label>
+                      <input value={newEx.unit||""} onChange={e=>setNewEx(p=>({...p,unit:e.target.value}))} placeholder="шт" style={css.input}/></div>
+                  </div>
+                  <Btn variant="green" onClick={addNewEx} style={{width:"100%",justifyContent:"center"}}>✓ Добавить</Btn>
+                </div>
+              )}
+
+              {exList.length===0 && !showNewEx && (
+                <div style={{border:`2px dashed ${C.border}`,borderRadius:12,padding:30,textAlign:"center",color:C.faint,marginBottom:12}}>
+                  <div style={{fontSize:28,marginBottom:6}}>{dbCat==="pack"?"📦":"🎀"}</div>
+                  <div>Пусто. Нажмите «+ Новый», чтобы добавить позицию.</div>
+                </div>
+              )}
+
+              {exList.map(ex=>{
+                const isE = editExId===ex.id;
+                return (
+                  <div key={ex.id} style={{...css.card, marginBottom:8, border:`1px solid ${isE?C.gold:C.border}`}}>
+                    {isE ? (<>
+                      <div style={{marginBottom:8}}><label style={css.label}>Название</label>
+                        <input value={editExBuf.name||""} onChange={e=>setEditExBuf(p=>({...p,name:e.target.value}))} style={css.input}/></div>
+                      <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:8,marginBottom:12}}>
+                        <div><label style={css.label}>Цена, ₽</label>
+                          <input type="number" inputMode="decimal" value={editExBuf.price||""} onChange={e=>setEditExBuf(p=>({...p,price:e.target.value}))} style={css.input}/></div>
+                        <div><label style={css.label}>Ед.</label>
+                          <input value={editExBuf.unit||""} onChange={e=>setEditExBuf(p=>({...p,unit:e.target.value}))} style={css.input}/></div>
+                      </div>
+                      <div style={{display:"flex",gap:8}}>
+                        <Btn variant="green" onClick={saveExEdit} style={{flex:1,justifyContent:"center"}}>✓ Сохранить</Btn>
+                        <Btn variant="ghost" onClick={cancelExEdit}>Отмена</Btn>
+                      </div>
+                    </>) : (
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{fontSize:14,color:C.text,marginBottom:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ex.name}</div>
+                          <div style={{fontSize:12,color:C.muted}}>{rub(ex.price)} <span style={{color:C.dim}}>/ {ex.unit}</span></div>
+                        </div>
+                        <button onClick={()=>startExEdit(ex)} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"4px",color:C.muted,WebkitTapHighlightColor:"transparent"}}>✏️</button>
+                        <button onClick={()=>{ if(window.confirm("Удалить «"+ex.name+"»?")) deleteEx(ex.id); }} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"4px",color:"#f58a78",WebkitTapHighlightColor:"transparent"}}>🗑</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <p style={{fontSize:11,color:C.faint,textAlign:"center",padding:"8px 0 20px"}}>
+                {(dbCat==="pack"?packCatalog:decorCatalog).length} позиций · сохраняется автоматически
+              </p>
+            </>)}
+          </div>
+        )}
+
+        {/* ══════════ SAVED TAB ══════════ */}
+        {tab==="saved" && (
+          <div style={{padding:"14px 14px 0"}}>
+            <Btn variant="ghost" onClick={newRecipe} style={{width:"100%",justifyContent:"center",marginBottom:12,padding:"12px"}}>+ Создать новый рецепт</Btn>
+
+            {saved.length===0 ? (
+              <div style={{border:`2px dashed ${C.border}`,borderRadius:12,padding:40,textAlign:"center",color:C.faint}}>
+                <div style={{fontSize:32,marginBottom:8}}>📚</div>
+                <div>Пока нет сохранённых тортов</div>
+                <div style={{fontSize:12,marginTop:6}}>Нажмите 💾 в верхней панели, чтобы сохранить текущий рецепт</div>
+              </div>
+            ) : saved.map(r=>{
+              const isCurrent = currentId===r.id;
+              const ic = (r.rows||[]).reduce((s,row)=>{ const ing=db.find(i=>i.id===row.ingId); return s+(ing?ppg(ing)*row.grams:row.cost||0); },0);
+              const ec = (r.extraRows||[]).reduce((s,row)=>s+(row.price||0)*(row.qty||0),0);
+              const totalCost = ic + ec;
+              const fp = totalCost * (1+(r.markup||100)/100);
+              const date = r.savedAt ? new Date(r.savedAt).toLocaleDateString("ru-RU") : "";
+              const nPos = (r.rows||[]).length + (r.extraRows||[]).length;
+              return (
+                <div key={r.id} style={{...css.card, marginBottom:10, border:`1px solid ${isCurrent?C.gold:C.border}`, background: isCurrent?"rgba(200,144,26,0.08)":C.card}}>
+                  <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:15,fontWeight:"bold",color:isCurrent?C.goldLight:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                        {r.name}{isCurrent && <span style={{fontSize:11,color:C.gold,marginLeft:8}}>● текущий</span>}
+                      </div>
+                      <div style={{fontSize:12,color:C.dim,marginTop:3}}>{nPos} позиций · {date}</div>
+                      <div style={{display:"flex",gap:12,marginTop:6,flexWrap:"wrap"}}>
+                        <span style={{fontSize:12,color:C.muted}}>Себест: <b style={{color:C.text}}>{rub(totalCost)}</b></span>
+                        <span style={{fontSize:12,color:C.muted}}>Цена: <b style={{color:C.goldLight}}>{rub(fp)}</b></span>
+                      </div>
+                    </div>
+                    <div style={{display:"flex",flexDirection:"column",gap:6,flexShrink:0}}>
+                      <Btn variant={isCurrent?"active":"ghost"} onClick={()=>loadRecipe(r)} style={{padding:"6px 12px",fontSize:12}}>{isCurrent?"Открыт":"Открыть"}</Btn>
+                      <button onClick={()=>deleteRecipe(r.id)} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:"#f58a78",fontFamily:"inherit",padding:"4px",WebkitTapHighlightColor:"transparent"}}>Удалить</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* BACKUP */}
+            <div style={{...css.card, marginTop:8, marginBottom:24}}>
+              <div style={{fontSize:12,color:C.goldLight,fontWeight:"bold",marginBottom:6,textTransform:"uppercase",letterSpacing:1}}>🛟 Резервная копия</div>
+              <div style={{fontSize:11,color:C.dim,marginBottom:12,lineHeight:1.5}}>
+                Данные хранятся локально в этом браузере. Скачайте бэкап перед чисткой кэша или сменой телефона — потом восстановите импортом. В бэкап входят ингредиенты, упаковка, декор и все рецепты.
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <Btn variant="gold" onClick={doExport} style={{flex:1,justifyContent:"center"}}>⬇️ Экспорт</Btn>
+                <Btn variant="ghost" onClick={()=>fileRef.current && fileRef.current.click()} style={{flex:1,justifyContent:"center"}}>⬆️ Импорт</Btn>
+              </div>
+              <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{display:"none"}} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* BOTTOM NAV */}
+      <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:640,
+        background:"#1a0f00", borderTop:`2px solid ${C.border}`, display:"flex", zIndex:100, paddingBottom:"env(safe-area-inset-bottom)" }}>
+        {[
+          { id:"recipe", icon:"🧁", label:"Рецепт" },
+          { id:"db",     icon:"📋", label:"База" },
+          { id:"saved",  icon:"📚", label:`Сохранённые${saved.length>0?" ("+saved.length+")":""}` },
+        ].map(t=>(
+          <button key={t.id} onClick={()=>setTab(t.id)}
+            style={{ flex:1, background: tab===t.id ? "rgba(200,144,26,0.15)" : "transparent", border:"none",
+              borderTop: tab===t.id ? `2px solid ${C.gold}` : "2px solid transparent", padding:"10px 4px", cursor:"pointer",
+              fontFamily:"inherit", color: tab===t.id ? C.goldLight : C.faint, WebkitTapHighlightColor:"transparent", marginTop:-2 }}>
+            <div style={{fontSize:20}}>{t.icon}</div>
+            <div style={{fontSize:11,marginTop:2}}>{t.label}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
